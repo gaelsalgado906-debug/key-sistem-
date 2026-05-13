@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Geometric Loading</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        body { margin: 0; overflow: hidden; background-color: #000; }
+        #canvas-container { position: fixed; top: 0; left: 0; z-index: -1; }
+        .glass {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen font-sans text-white">
+
+    <div id="canvas-container"></div>
+
+    <div id="main-panel" class="glass p-8 rounded-2xl shadow-2xl text-center max-w-md w-full mx-4 transition-all duration-500">
+        
+        <div id="loader-state">
+            <div class="animate-spin rounded-full h-16 w-16 border-t-4 border-b-4 border-blue-500 mx-auto mb-4"></div>
+            <h2 class="text-xl font-bold">Iniciando sistema...</h2>
+        </div>
+
+        <div id="wait-state" class="hidden">
+            <h2 class="text-2xl font-bold mb-2">Procesando Enlace</h2>
+            <p class="text-gray-400 mb-6">Por favor, espera a que el servidor responda.</p>
+            <div class="text-5xl font-mono font-bold text-blue-400 mb-4" id="timer">90s</div>
+            <div class="w-full bg-gray-700 rounded-full h-2">
+                <div id="progress-bar" class="bg-blue-500 h-2 rounded-full transition-all duration-1000" style="width: 0%"></div>
+            </div>
+        </div>
+
+        <div id="link-state" class="hidden">
+            <div class="mb-4 text-green-400">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-16 w-16 mx-auto" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+            </div>
+            <h2 class="text-2xl font-bold mb-6">¡Listo!</h2>
+            <a href="https://rekonise.com/code-snippet-34-b-tq3ke" 
+               class="inline-block w-full py-3 px-6 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-lg transition-colors shadow-lg transform hover:scale-105 active:scale-95">
+                OBTENER LINK
+            </a>
+        </div>
+    </div>
+
+    <script>
+        // --- ANIMACIÓN THREE.JS ---
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        document.getElementById('canvas-container').appendChild(renderer.domElement);
+
+        // Geometría 3D (Cubo de puntos/matriz)
+        const geometry = new THREE.IcosahedronGeometry(10, 1);
+        const material = new THREE.MeshBasicMaterial({ color: 0x3b82f6, wireframe: true, transparent: true, opacity: 0.2 });
+        const sphere = new THREE.Mesh(geometry, material);
+        scene.add(sphere);
+
+        // Estrellas / Puntos
+        const starsGeometry = new THREE.BufferGeometry();
+        const starsCount = 1500;
+        const posArray = new Float32Array(starsCount * 3);
+
+        for(let i=0; i < starsCount * 3; i++) {
+            posArray[i] = (Math.random() - 0.5) * 100;
+        }
+        starsGeometry.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
+        const starsMaterial = new THREE.PointsMaterial({ size: 0.05, color: 0xffffff });
+        const starsMesh = new THREE.Points(starsGeometry, starsMaterial);
+        scene.add(starsMesh);
+
+        camera.position.z = 30;
+
+        function animate() {
+            requestAnimationFrame(animate);
+            sphere.rotation.y += 0.005;
+            sphere.rotation.x += 0.002;
+            starsMesh.rotation.y += 0.0005;
+            renderer.render(scene, camera);
+        }
+        animate();
+
+        // Ajuste de ventana
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        // --- LÓGICA DEL PANEL ---
+        const loaderState = document.getElementById('loader-state');
+        const waitState = document.getElementById('wait-state');
+        const linkState = document.getElementById('link-state');
+        const timerDisplay = document.getElementById('timer');
+        const progressBar = document.getElementById('progress-bar');
+
+        // 1. Simular carga inicial (3 segundos)
+        setTimeout(() => {
+            loaderState.classList.add('hidden');
+            waitState.classList.remove('hidden');
+            startCountdown(90);
+        }, 3000);
+
+        // 2. Función de cuenta regresiva
+        function startCountdown(seconds) {
+            let timeLeft = seconds;
+            const total = seconds;
+
+            const timer = setInterval(() => {
+                timeLeft--;
+                timerDisplay.innerText = timeLeft + "s";
+                
+                // Actualizar barra de progreso
+                let percentage = ((total - timeLeft) / total) * 100;
+                progressBar.style.width = percentage + "%";
+
+                if (timeLeft <= 0) {
+                    clearInterval(timer);
+                    showLink();
+                }
+            }, 1000);
+        }
+
+        // 3. Mostrar botón final
+        function showLink() {
+            waitState.classList.add('hidden');
+            linkState.classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>
